@@ -1,13 +1,20 @@
-APP := Finder Helper
 .DEFAULT_GOAL := build
 
-.PHONY: build install uninstall reload status doctor settings test clean
+.PHONY: build build-swiftc install install-swiftc uninstall reload status doctor settings test clean
 
+# 默认用 Xcode 构建（自动寻找 Xcode，不需要 sudo xcode-select）
 build:
 	@scripts/build.sh build
 
+# 没有 Xcode 时用 Command Line Tools 里的 swiftc 手工拼 bundle，产物完全一样
+build-swiftc:
+	@scripts/build-swiftc.sh build
+
 install:
 	@scripts/install.sh
+
+install-swiftc:
+	@BUILD_SCRIPT=scripts/build-swiftc.sh scripts/install.sh
 
 uninstall:
 	@scripts/uninstall.sh

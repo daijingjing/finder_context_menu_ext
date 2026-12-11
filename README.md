@@ -22,8 +22,21 @@ cd /path/to/helper_app        # 换成你本地的项目目录
 make install
 ```
 
-脚本会编译（只要 Command Line Tools，不需要 Xcode）、ad-hoc 签名、复制到 `~/Applications/Finder Helper.app`、
-注册并启用访达扩展。
+脚本会用 **Xcode** 构建（工程在 `FinderHelper.xcodeproj`，Release 配置）、ad-hoc 签名、复制到
+`~/Applications/Finder Helper.app`，并注册启用访达扩展。
+
+Xcode 是**自动寻找**的，不需要 `sudo xcode-select`：依次看 `$DEVELOPER_DIR` → `xcode-select -p` →
+`/Applications/Xcode*.app` → `~/Applications/Xcode*.app` → Spotlight。Xcode 装在别处就显式指定：
+
+```bash
+DEVELOPER_DIR=/path/to/Xcode.app/Contents/Developer make install
+```
+
+只有 Command Line Tools 也能构建（产物完全一样，只是手工拼 bundle）：
+
+```bash
+make install-swiftc
+```
 
 装完确认一下：
 
@@ -131,16 +144,34 @@ Finder
 - 设置存在 `local.finderhelper` 偏好域，扩展靠 `shared-preference.read-only` 例外只读访问。
 
 ```
+FinderHelper.xcodeproj/  Xcode 工程（App + Finder Sync 扩展两个 target）
 Resources/            两个 Info.plist、扩展 entitlements、en/zh-Hans 文案
 Sources/Shared/       设置、finderhelper:// 编解码、图片缩放、菜单规划
 Sources/FinderHelperExtension/   FinderSync 扩展
 Sources/FinderHelper/  宿主 App（设置窗口、缩放窗口、动作）
 Tests/                缩放算法 + 菜单规划的自动化测试
-scripts/              build / install / uninstall / finder-helper / test
+scripts/              build（xcodebuild）/ build-swiftc / install / uninstall / finder-helper / test
 ```
 
-构建不依赖 Xcode 工程：`scripts/build.sh` 直接调 `swiftc`，手工拼出 `.app` + 内含的 `.appex`，再用
-`codesign -s -`（ad-hoc）签名。要正式分发就换成自己的证书：
+### 构建
+
+`FinderHelper.xcodeproj` 里两个 target：
+
+| Target | 类型 | 产物 | 说明 |
+|---|---|---|---|
+| `FinderHelper` | App | `FinderHelper.app` | 宿主；Embed App Extensions 阶段把扩展装进 `Contents/PlugIns` |
+| `FinderHelperExtension` | App Extension | `FinderHelperExtension.appex` | Finder Sync，带沙盒 entitlements |
+
+`make build` 走 `xcodebuild -scheme FinderHelper -configuration Release`（`scripts/build.sh`）。
+两个 target 都是 `CODE_SIGN_IDENTITY = "-"`（ad-hoc），主程序不沙盒、扩展沙盒。
+
+Xcode 的产物名是 `FinderHelper.app`，安装时改名为 `Finder Helper.app`：可执行文件名里不放空格，
+脚本里引用 `Contents/MacOS/FinderHelper` 才不会到处踩引号的坑；bundle 改名不影响签名。
+
+没有 Xcode 的环境用 `make build-swiftc` / `make install-swiftc`（`scripts/build-swiftc.sh`，
+直接调 `swiftc` 手工拼 bundle，产物与 Xcode 构建一致）。
+
+要正式分发就换成自己的证书：
 
 ```bash
 CODESIGN_ID="Developer ID Application: 你的名字 (TEAMID)" make install

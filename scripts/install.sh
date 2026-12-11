@@ -11,7 +11,7 @@ LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchSe
 # 在仓库外面构建，免得 macOS 把仓库里的副本也注册成一份扩展（菜单会重复）。
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-"$ROOT/scripts/build.sh" "$WORK"
+"$ROOT/${BUILD_SCRIPT:-scripts/build.sh}" "$WORK"
 
 INSTALLED="$DEST/$APP_NAME.app"
 mkdir -p "$DEST"

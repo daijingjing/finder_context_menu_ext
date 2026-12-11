@@ -114,7 +114,8 @@ s    = clamp(1.0, sMin, sMax)     // 默认保持原样，超出才缩/放
 - [x] 环境勘察、FinderSync spike、ad-hoc 签名 + pluginkit 加载验证
 
 **阶段 1 — 工程与构建**
-- [ ] 目录结构 / `Makefile` / `scripts/build.sh`（swiftc 手工组 `.app` + `.appex`、ad-hoc 签名）
+- [x] 目录结构 / `Makefile` / `FinderHelper.xcodeproj`（App + Finder Sync 扩展两个 target）+ `scripts/build.sh`
+      （xcodebuild，自动寻找 Xcode；另有 `build-swiftc.sh` 兜底）、ad-hoc 签名
 - [ ] `scripts/install.sh`、`scripts/uninstall.sh`、`scripts/finder-helper`（enable/disable/reload/status/doctor）
 
 **阶段 2 — 共享层**
@@ -151,18 +152,27 @@ s    = clamp(1.0, sMin, sMax)     // 默认保持原样，超出才缩/放
 
 ```
 helper_app/
-├── Makefile                  # build / install / uninstall / test / status
+├── FinderHelper.xcodeproj/   # Xcode 工程：App + Finder Sync 扩展
+├── Makefile                  # build / build-swiftc / install / uninstall / test / doctor
 ├── README.md                 # 安装使用说明
 ├── docs/PLAN.md              # 本文
 ├── Resources/                # 两套 Info.plist、entitlements、本地化
 ├── Sources/Shared/           # 设置、链接、图片缩放（扩展与主程序共用）
 ├── Sources/FinderHelperExtension/
 ├── Sources/FinderHelper/
-├── scripts/                  # build.sh / install.sh / uninstall.sh / finder-helper
+├── scripts/                  # build.sh（xcodebuild）/ build-swiftc.sh / install / uninstall / finder-helper
 └── Tests/                    # 缩放算法测试
 ```
 
 签名策略：**ad-hoc（`-`）**。要分发给别人的话，换成 Developer ID 证书 + 公证即可，构建脚本加一个 `CODESIGN_ID` 变量就够了。
+
+### 构建方式的变更（实施后调整）
+
+最初的计划是绕开 Xcode（`swiftc` 手工拼 `.appex`），因为当初 `xcode-select` 指向的是 Command Line Tools。
+后来发现本机其实装了 `/Applications/Xcode.app`（27.2），只是没被选中——于是改成标准 Xcode 工程：
+`xcodebuild -scheme FinderHelper`，构建脚本自动按 `$DEVELOPER_DIR` → `xcode-select -p` →
+`/Applications/Xcode*.app` → Spotlight 的顺序找 Xcode，全程不需要 `sudo`。
+`scripts/build-swiftc.sh` 保留为无 Xcode 环境的兜底，产物与 Xcode 构建一致。
 
 ---
 
