@@ -1,0 +1,149 @@
+#!/bin/bash
+# Finder Helper 的命令行工具。
+#   finder-helper enable     安装 / 更新并启用扩展
+#   finder-helper disable    关掉扩展并删除 App
+#   finder-helper reload     重启扩展进程（菜单没出来时试这个）
+#   finder-helper status     注册 / 启用状态
+#   finder-helper doctor     完整体检（含端到端探针）
+#   finder-helper logs       最近的应用日志（排查“点了没反应”）
+#   finder-helper settings   打开设置窗口
+#   finder-helper test       跑缩放逻辑测试
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+EXT_ID="local.finderhelper.extension"
+DEST="${DEST:-$HOME/Applications}"
+INSTALLED="$DEST/Finder Helper.app"
+EXT_PATH="$INSTALLED/Contents/PlugIns/FinderHelperExtension.appex"
+BINARY="$INSTALLED/Contents/MacOS/FinderHelper"
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
+is_enabled() {
+  pluginkit -m -p com.apple.FinderSync 2>/dev/null | grep -q "^+.*$EXT_ID"
+}
+
+running_copies() {
+  # Finder 自己拉起来的扩展进程（其它 App 的打开/保存面板里也会有，不算）
+  launchctl print "pid/$(pgrep -xU "$UID" Finder)" 2>/dev/null |
+    grep -cE "^[[:space:]]+[1-9][0-9]*[[:space:]]+-[[:space:]]+$EXT_ID\.[0-9A-F-]+$" || true
+}
+
+case "${1:-}" in
+  enable)
+    exec "$ROOT/scripts/install.sh"
+    ;;
+
+  disable)
+    exec "$ROOT/scripts/uninstall.sh"
+    ;;
+
+  reload)
+    pkill -f "FinderHelperExtension.appex" 2>/dev/null || true
+    pluginkit -e use -i "$EXT_ID" 2>/dev/null || true
+    sleep 1
+    echo "已重启扩展（当前 Finder 中运行的份数: $(running_copies)）"
+    ;;
+
+  status)
+    echo "App:       $([ -d "$INSTALLED" ] && echo "$INSTALLED" || echo "未安装")"
+    if pluginkit -m -p com.apple.FinderSync 2>/dev/null | grep -q "$EXT_ID"; then
+      is_enabled && echo "扩展:      已启用" || echo "扩展:      已注册但未启用（去系统设置里勾选）"
+    else
+      echo "扩展:      未注册"
+    fi
+    echo "进程份数:  $(running_copies)（正常应为 1，0 表示 Finder 还没拉起）"
+    ;;
+
+  doctor)
+    echo "=== Finder Helper 体检 ==="
+    echo "macOS:     $(sw_vers -productVersion) ($(uname -m))"
+    echo "App:       $([ -d "$INSTALLED" ] && echo "已安装" || echo "❌ 未安装")"
+    if [ -d "$INSTALLED" ]; then
+      codesign --verify --deep --strict "$INSTALLED" >/dev/null 2>&1 \
+        && echo "签名:      ✅ 有效" || echo "签名:      ⚠️ 校验没通过（重装试试）"
+      echo "沙盒:      $(codesign -d --entitlements - "$EXT_PATH" 2>/dev/null | grep -q "app-sandbox" && echo "✅ 扩展已沙盒（必需）" || echo "⚠️ 扩展没有沙盒 entitlement")"
+    fi
+    is_enabled && echo "扩展状态:  ✅ 已启用" || echo "扩展状态:  ❌ 未启用（系统设置 → 通用 → 登录项与扩展 → 访达扩展）"
+    echo "运行份数:  $(running_copies)"
+    echo "扩展清单:"
+    pluginkit -m -p com.apple.FinderSync 2>/dev/null | sed 's/^/           /'
+
+    echo ""
+    echo "=== 端到端探针 ==="
+    if [ ! -x "$BINARY" ]; then
+      echo "跳过：App 没安装。"
+    else
+      probe="$(mktemp -d)/probe.txt"
+      touch "$probe"
+
+      # A. 直接跑主程序（验证动作本身）
+      "$BINARY" --url "finderhelper://copy-path?path=$probe" >/dev/null 2>&1 || true
+      copytarget="$(pbpaste)"
+      if [ "$copytarget" = "$probe" ] || [ "$copytarget" = "$(cd "$(dirname "$probe")" && pwd)/probe.txt" ]; then
+        echo "主程序复制路径:  ✅"
+      else
+        echo "主程序复制路径:  ⚠️ 剪贴板里是「$(printf '%s' "$copytarget" | head -c 60)」"
+      fi
+
+      # B. 让扩展自己发一条链接（验证“扩展 → 主程序”整条链路，包括发送方校验）
+      probe2="$(mktemp -d)/from-extension.txt"
+      touch "$probe2"
+      defaults write local.finderhelper SelfTestPath -string "$probe2"
+      pkill -f "FinderHelperExtension.appex" 2>/dev/null || true
+      sleep 1
+      pluginkit -e use -i "$EXT_ID" 2>/dev/null || true
+      for _ in 1 2 3 4 5 6; do
+        sleep 1
+        [ "$(pbpaste)" = "$probe2" ] && break
+      done
+      if [ "$(pbpaste -p finderhelper-selftest 2>/dev/null)" = "$probe2" ]; then
+        echo "扩展写剪贴板:   ✅（“复制路径”就是走这条路）"
+      else
+        echo "扩展写剪贴板:   ⚠️ 没读到（沙盒限制？复制路径会改由主程序处理）"
+      fi
+      if [ "$(pbpaste)" = "$probe2" ]; then
+        echo "扩展 → 主程序:   ✅ 链路正常（右键菜单点下去会有反应）"
+      else
+        echo "扩展 → 主程序:   ❌ 没收到响应。跑 finder-helper logs 看原因"
+      fi
+      defaults delete local.finderhelper SelfTestPath 2>/dev/null || true
+      rm -rf "$(dirname "$probe")" "$(dirname "$probe2")"
+
+      vscode_id="$(defaults read local.finderhelper VSCodeBundleID 2>/dev/null || echo com.microsoft.VSCode)"
+      if mdfind "kMDItemCFBundleIdentifier == '$vscode_id'" 2>/dev/null | head -1 | grep -q .; then
+        echo "VS Code:   ✅ 找得到（$vscode_id）"
+      else
+        echo "VS Code:   ❌ 找不到 $vscode_id"
+      fi
+
+      template="$(defaults read local.finderhelper PiWebTemplate 2>/dev/null || echo 'http://127.0.0.1:12345/?cwd={path}')"
+      echo "PiWeb 模板: $template"
+      host="$(printf '%s' "$template" | sed -E 's#^[a-z]+://##; s#[/?].*$##')"
+      if curl -s -o /dev/null --max-time 2 "http://$host/" 2>/dev/null; then
+        echo "PiWeb 服务: ✅ $host 可访问"
+      else
+        echo "PiWeb 服务: ❌ $host 没响应（先启动 PiWeb）"
+      fi
+    fi
+    echo ""
+    echo '提示: 菜单没出来时，先 finder-helper reload；还不行就重启 Finder（按住 Option 右键 Dock 里的 Finder → 重新启动）。'
+    echo '     右键点了没反应：finder-helper logs 看是不是链接被拒了。'
+    ;;
+
+  logs)
+    log show --last 10m --predicate 'subsystem == "local.finderhelper"' 2>/dev/null | tail -30
+    ;;
+
+  settings)
+    [ -d "$INSTALLED" ] || { echo "还没安装，先跑: finder-helper enable" >&2; exit 1; }
+    open "$INSTALLED"
+    ;;
+
+  test)
+    exec "$ROOT/scripts/test.sh"
+    ;;
+
+  *)    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac
