@@ -18,7 +18,7 @@
 ## 安装
 
 ```bash
-cd /Users/daijingjing/projects/helper_app
+cd /path/to/helper_app        # 换成你本地的项目目录
 make install
 ```
 
@@ -160,7 +160,7 @@ make test
 界面布局自检（不弹窗，只打印各控件尺寸，方便确认没有控件跑到窗口外）：
 
 ```bash
-"/Applications/Finder Helper.app/Contents/MacOS/FinderHelper" --ui-dump /path/a.png /path/b.png
+~/"Applications/Finder Helper.app/Contents/MacOS/FinderHelper" --ui-dump /path/a.png /path/b.png
 ```
 
 ---
