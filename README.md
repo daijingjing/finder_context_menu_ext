@@ -11,6 +11,27 @@
 
 在文件夹空白处右键，后三项作用于「当前文件夹」（复制项变成「复制当前文件夹路径」）。
 
+## 界面
+
+**右键菜单**（选中一张图片时；在文件夹空白处右键则是另一组作用于当前文件夹的项）：
+
+![Finder 右键菜单里新增的四项](docs/images/menu.png)
+
+<sub>四项菜单由扩展在每次右键时实时生成；Finder 自己的菜单项（打开、拷贝、移到废纸篓…）排在上面。</sub>
+
+**修改图片尺寸**：填任意一个或多个限制，实时显示输出尺寸和缩放比例：
+
+![修改图片尺寸](docs/images/resize.png)
+
+**设置**：菜单项开关、PiWeb 地址模板、编辑器、缩放输出策略、扩展状态：
+
+<img src="docs/images/settings.png" width="520" alt="Finder Helper 设置">
+
+<sub>截图取自 macOS 27.2（浅色外观）。</sub>
+
+---
+
+
 菜单项可以在设置窗口里逐个关掉；所有改动**立即生效**，不用重启 Finder。
 
 ---
@@ -199,6 +220,15 @@ make test
 
 35 项，覆盖：等比缩放的各种约束组合（含矛盾输入、无需改动、放大）、真实 PNG/JPEG 的缩放与命名、
 覆盖模式原子替换、不留临时文件、菜单项在不同选中情况下的增删。
+
+文档截图用的两个调试钩子（不弹窗自动化也能复现上面的图）：
+
+```bash
+# 弹出真实构建出来的那份右键菜单（与扩展同一套 MenuPlanner / 图标）
+"Finder Helper.app/Contents/MacOS/FinderHelper" --preview-menu 640 150 /path/a.png
+# 打开修改图片尺寸窗口并预填示例值
+"Finder Helper.app/Contents/MacOS/FinderHelper" --preview-resize 1600 1600 /path/a.png
+```
 
 界面布局自检（不弹窗，只打印各控件尺寸，方便确认没有控件跑到窗口外）：
 

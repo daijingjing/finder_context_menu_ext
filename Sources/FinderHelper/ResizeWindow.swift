@@ -154,6 +154,13 @@ final class ResizeWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
         window.center()
     }
 
+    /// 文档截图用：先把示例数值填好，方便看效果。
+    func prefill(maxWidth: Int?, maxHeight: Int?) {
+        if let maxWidth { maxWidthField.stringValue = "\(maxWidth)" }
+        if let maxHeight { maxHeightField.stringValue = "\(maxHeight)" }
+        updatePreview()
+    }
+
     // MARK: - 交互
 
     private func number(from field: NSTextField) -> Int? {

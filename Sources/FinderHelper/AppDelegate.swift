@@ -20,6 +20,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 开发用：把两个窗口的布局打印出来，确认 autolayout 没把控件正到屏幕外。
         let arguments = CommandLine.arguments
+        if let index = arguments.firstIndex(of: "--preview-resize") {
+            // 用法: FinderHelper --preview-resize <最大宽> <最大高> <图片…>
+            let numbers = arguments.dropFirst(index + 1).prefix(2).compactMap { Int($0) }
+            let images = arguments.dropFirst().filter { $0.hasPrefix("/") }
+            presentResizePreview(maxWidth: numbers.first, maxHeight: numbers.last, images: images)
+            return
+        }
+        if let index = arguments.firstIndex(of: "--preview-menu") {
+            // 用法: FinderHelper --preview-menu <x> <y> <文件…>
+            let numbers = arguments.dropFirst(index + 1).prefix(2).compactMap { Double($0) }
+            let paths = arguments.dropFirst().filter { $0.hasPrefix("/") }
+            presentMenuPreview(at: CGPoint(x: numbers.first ?? 600, y: numbers.last ?? 400), paths: paths)
+            return
+        }
         if let index = arguments.firstIndex(of: "--ui-dump") {
             let images = arguments.dropFirst(index + 1).filter { $0.hasPrefix("/") }
             dumpUI(images: images.isEmpty ? ["/tmp/sample.png"] : Array(images))
@@ -130,6 +144,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         RunLoop.main.perform(inModes: [.common]) { NSApp.activate(ignoringOtherApps: true) }
     }
+
+    // MARK: - 只给文档截图用的预览
+
+    private func presentResizePreview(maxWidth: Int?, maxHeight: Int?, images: [String]) {
+        let controller = ResizeWindowController(paths: images)
+        controller.onClose = { [weak self, weak controller] in
+            guard let self else { return }
+            self.resizeWindows.removeAll { $0 === controller }
+            self.windowClosed()
+        }
+        resizeWindows.append(controller)
+        controller.prefill(maxWidth: maxWidth, maxHeight: maxHeight)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            self.presentWindow(controller.window)
+        }
+    }
+
+
+    private func presentMenuPreview(at topLeftPoint: CGPoint, paths: [String]) {
+        // 命令行里给的是“左上角为原点”的屏幕坐标（和截图工具一致），AppKit 用的是左下角原点。
+        let screenHeight = NSScreen.screens.first?.frame.height ?? 0
+        let point = CGPoint(x: topLeftPoint.x, y: screenHeight - topLeftPoint.y)
+        let urls = paths.map { URL(fileURLWithPath: $0) }
+        let entries = MenuPlanner.entries(selection: urls, isContainer: urls.isEmpty,
+                                          hidden: MenuPlanner.currentHiddenItems())
+        let menu = NSMenu(title: "")
+        for entry in entries {
+            let item = NSMenuItem(title: localizedMenuTitle(entry.titleOverride ?? entry.item.titleKey),
+                                  action: #selector(previewNoop(_:)), keyEquivalent: "")
+            item.target = self
+            item.image = menuIcon(for: entry.item)
+            menu.addItem(item)
+        }
+        // 菜单跟踪循环要求 App 已激活、且屏幕上有窗口（哪怕不可见），否则 popUp 会立刻返回。
+        NSApp.setActivationPolicy(.regular)
+        let anchor = NSWindow(contentRect: NSRect(x: point.x, y: point.y, width: 1, height: 1),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        anchor.isOpaque = false
+        anchor.backgroundColor = .clear
+        anchor.alphaValue = 0
+        anchor.level = .normal
+        anchor.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            menu.popUp(positioning: nil, at: point, in: nil)
+            anchor.orderOut(nil)
+            NSApp.terminate(nil)
+        }
+    }
+
+    @objc private func previewNoop(_ sender: Any?) {}
 
     // MARK: - 布局自检
 
