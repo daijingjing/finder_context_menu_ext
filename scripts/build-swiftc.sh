@@ -23,6 +23,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" \
 
 cp Resources/App-Info.plist "$APP/Contents/Info.plist"
 cp Resources/Extension-Info.plist "$EXT/Contents/Info.plist"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 for lproj in Resources/*.lproj; do
   [ -d "$lproj" ] || continue
   cp -R "$lproj" "$APP/Contents/Resources/"

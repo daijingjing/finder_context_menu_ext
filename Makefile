@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := build
 
-.PHONY: build build-swiftc install install-swiftc uninstall reload status doctor settings test clean
+.PHONY: build build-swiftc install install-swiftc uninstall reload status doctor settings test icon clean
 
 # 默认用 Xcode 构建（自动寻找 Xcode，不需要 sudo xcode-select）
 build:
@@ -33,6 +33,10 @@ settings:
 
 test:
 	@scripts/test.sh
+
+# 重新生成 App 图标（CoreGraphics 画十个尺寸 → iconutil 打包成 icns）
+icon:
+	@swift scripts/make-icon.swift
 
 clean:
 	rm -rf build

@@ -153,6 +153,18 @@ Tests/                缩放算法 + 菜单规划的自动化测试
 scripts/              build（xcodebuild）/ build-swiftc / install / uninstall / finder-helper / test
 ```
 
+### 图标
+
+`Resources/AppIcon.icns`，不是拿设计软件做的，而是 `scripts/make-icon.swift` 用 CoreGraphics 画出来的：
+蓝色圆角方块 + 白色右键菜单卡片 + 鼠标指针。十个尺寸逐级单独渲染，16/32px 会自动换成加粗无阴影的版本，
+避免缩小后糊成一团。
+
+```bash
+make icon          # 改完脚本重新生成
+```
+
+改配色/构型就改脚本里的几个常量（`background` 渐变、`card` 尺寸、`pointerPath` 的比例），重跑即可。
+
 ### 构建
 
 `FinderHelper.xcodeproj` 里两个 target：

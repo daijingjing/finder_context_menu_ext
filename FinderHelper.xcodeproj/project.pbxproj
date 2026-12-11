@@ -23,6 +23,7 @@
 		AA0000000000000000005D /* ImageResizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000038 /* ImageResizer.swift */; };
 		AA0000000000000000005E /* MenuPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000039 /* MenuPlanner.swift */; };
 		AA0000000000000000005F /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000045 /* Localizable.strings */; };
+		AA00000000000000000061 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000046 /* AppIcon.icns */; };
 		AA00000000000000000060 /* FinderHelperExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = AA00000000000000000013 /* FinderHelperExtension.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -65,6 +66,7 @@
 		AA00000000000000000039 /* MenuPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuPlanner.swift; sourceTree = "<group>"; };
 		AA00000000000000000040 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
 		AA00000000000000000041 /* Extension-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Extension-Info.plist"; sourceTree = "<group>"; };
+		AA00000000000000000046 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		AA00000000000000000042 /* Extension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Extension.entitlements; sourceTree = "<group>"; };
 		AA00000000000000000043 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		AA00000000000000000044 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
@@ -153,6 +155,7 @@
 				AA00000000000000000040 /* App-Info.plist */,
 				AA00000000000000000041 /* Extension-Info.plist */,
 				AA00000000000000000042 /* Extension.entitlements */,
+				AA00000000000000000046 /* AppIcon.icns */,
 				AA00000000000000000045 /* Localizable.strings */,
 			);
 			path = Resources;
@@ -241,6 +244,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA00000000000000000059 /* Localizable.strings in Resources */,
+				AA00000000000000000061 /* AppIcon.icns in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
